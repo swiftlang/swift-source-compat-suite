@@ -199,6 +199,28 @@ def check_execute_output(command, timeout=None,
     return output
 
 
+_host_is_apple_silicon = None
+
+
+def host_is_apple_silicon():
+    """Return whether the host machine is Apple Silicon.
+
+    platform.machine() reports 'x86_64' when this process runs under Rosetta,
+    so ask the kernel about the hardware instead.
+    """
+    global _host_is_apple_silicon
+    if _host_is_apple_silicon is None:
+        _host_is_apple_silicon = False
+        if platform.system() == 'Darwin':
+            try:
+                _host_is_apple_silicon = subprocess.check_output(
+                    ['sysctl', '-n', 'hw.optional.arm64'],
+                    stderr=subprocess.DEVNULL).strip() == b'1'
+            except (OSError, subprocess.CalledProcessError):
+                pass
+    return _host_is_apple_silicon
+
+
 def check_execute(command, timeout=None,
                   sandbox_profile=None, max_retries=1,
                   stdout=sys.stdout, stderr=sys.stderr,
@@ -210,6 +232,13 @@ def check_execute(command, timeout=None,
     """
     if timeout is None:
         timeout = DEFAULT_EXECUTE_TIMEOUT
+    # xcodebuild is a universal binary. If this process (or one of its
+    # ancestors) runs under Rosetta, xcodebuild inherits the x86_64 preference
+    # and fails to launch on hosts without Rosetta. Force the native slice.
+    # 'arch' is applied outside of sandbox-exec so the sandbox profile does
+    # not need to permit executing /usr/bin/arch.
+    force_arm64 = (command and command[0] == 'xcodebuild'
+                   and host_is_apple_silicon())
     if sandbox_profile:
         if platform.system() == 'Darwin':
             command = ['sandbox-exec', '-f', sandbox_profile] + command
@@ -218,6 +247,8 @@ def check_execute(command, timeout=None,
             command = ['firejail', '--quiet', '--profile=%s' % sandbox_profile,
                        '--private=.', '--overlay-tmpfs',
                        '--dns=8.8.8.8'] + command
+    if force_arm64:
+        command = ['arch', '-arm64'] + command
     returncode = -1
     for retry in range(max_retries):
         returncode = execute(command, timeout=timeout,
