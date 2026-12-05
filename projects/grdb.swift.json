@@ -52,7 +52,8 @@
             "release/6.2",
             "release/6.3",
             "release/6.4.x",
-            "release/6.4.0"
+            "release/6.4.0",
+            "release/6.5.x"
           ],
           "job": [
             "source-compat"
@@ -72,7 +73,8 @@
             "release/6.2",
             "release/6.3",
             "release/6.4.x",
-            "release/6.4.0"
+            "release/6.4.0",
+            "release/6.5.x"
           ],
           "job": [
             "source-compat"
