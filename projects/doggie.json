@@ -65,6 +65,17 @@
           "job": [
             "source-compat"
           ]
+        },
+        {
+          "issue": "rdar://194290803",
+          "compatibility": [
+            "5.0",
+            "5.7"
+          ],
+          "platform": "Darwin",
+          "job": [
+            "source-compat"
+          ]
         }
       ]
     },
